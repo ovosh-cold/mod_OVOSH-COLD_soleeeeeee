@@ -3,13 +3,13 @@
   "category": "redstone",
   "pattern": [
     "III",
-    "GPG",
+    "PPP",
     "GGG"
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "G": "minecraft:glass",
-    "P": "minecraft:purple_dye"
+    "P": "minecraft:purple_dye",
+    "G": "minecraft:glass"
   },
   "result": {
     "id": "mod_ovosh:uv_lamp",
