@@ -1,162 +1,156 @@
 package com.ovosh;
 
 import net.fabricmc.api.ModInitializer;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.CropBlock;
-import net.minecraft.block.Fertilizable;
-import net.minecraft.block.MapColor;
-import net.minecraft.block.piston.PistonBehavior;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.Vec3;
 
 public class ModOvosh implements ModInitializer {
     public static final String MOD_ID = "mod_ovosh";
 
-    // Шприцы
     public static final Item SYRINGE = Registry.register(
-            Registries.ITEM,
-            Identifier.of(MOD_ID, "syringe"),
-            new Item(new Item.Settings())
+            BuiltInRegistries.ITEM,
+            id("syringe"),
+            new Item(new Item.Properties())
     );
 
     public static final Item SYRINGE_SOLE = Registry.register(
-            Registries.ITEM,
-            Identifier.of(MOD_ID, "syringe_sole"),
-            new SyringeSoleItem(new Item.Settings().maxCount(16))
+            BuiltInRegistries.ITEM,
+            id("syringe_sole"),
+            new SyringeSoleItem(new Item.Properties().stacksTo(16))
     );
 
-    // Базилик (блок + предмет)
     public static final Block BASIL_BLOCK = Registry.register(
-            Registries.BLOCK,
-            Identifier.of(MOD_ID, "basil"),
-            new BasilBlock(AbstractBlock.Settings.create()
+            BuiltInRegistries.BLOCK,
+            id("basil"),
+            new BasilBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.DARK_GREEN)
                     .noCollision()
-                    .ticksRandomly()
-                    .breakInstantly()
-                    .sounds(BlockSoundGroup.CROP)
-                    .pistonBehavior(PistonBehavior.DESTROY))
+                    .randomTicks()
+                    .instabreak()
+                    .sound(SoundType.CROP)
+                    .pushReaction(PushReaction.DESTROY))
     );
 
     public static final Item BASIL_ITEM = Registry.register(
-            Registries.ITEM,
-            Identifier.of(MOD_ID, "basil"),
-            new BlockItem(BASIL_BLOCK, new Item.Settings())
+            BuiltInRegistries.ITEM,
+            id("basil"),
+            new BlockItem(BASIL_BLOCK, new Item.Properties())
     );
 
-    // УВ-лампа с фиолетовым свечением (luminance = 15) и ускорением роста ниже по вертикали
     public static final Block UV_LAMP_BLOCK = Registry.register(
-            Registries.BLOCK,
-            Identifier.of(MOD_ID, "uv_lamp"),
-            new UvLampBlock(AbstractBlock.Settings.create()
-                    .mapColor(MapColor.PURPLE)
+            BuiltInRegistries.BLOCK,
+            id("uv_lamp"),
+            new UvLampBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
                     .strength(1.5f)
-                    .luminance(state -> 15)
-                    .ticksRandomly()
-                    .sounds(BlockSoundGroup.GLASS))
+                    .lightLevel(state -> 15)
+                    .randomTicks()
+                    .sound(SoundType.GLASS))
     );
 
     public static final Item UV_LAMP_ITEM = Registry.register(
-            Registries.ITEM,
-            Identifier.of(MOD_ID, "uv_lamp"),
-            new BlockItem(UV_LAMP_BLOCK, new Item.Settings())
+            BuiltInRegistries.ITEM,
+            id("uv_lamp"),
+            new BlockItem(UV_LAMP_BLOCK, new Item.Properties())
     );
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
 
     @Override
     public void onInitialize() {
-        // Регистрация выполнена в статических полях выше.
-        // При необходимости сверь названия методов под актуальные маппинги Minecraft 26.2.
     }
 
     public static class SyringeSoleItem extends Item {
-        public SyringeSoleItem(Settings settings) {
+        public SyringeSoleItem(Properties settings) {
             super(settings);
         }
 
         @Override
-        public ActionResult use(World world, PlayerEntity user, Hand hand) {
-            ItemStack stack = user.getStackInHand(hand);
-            if (!world.isClient()) {
-                // Урон на 1 сердце (2.0f) и откид назад
-                user.damage(world.getDamageSources().generic(), 2.0f);
-                Vec3d look = user.getRotationVector();
-                user.addVelocity(-look.x * 1.2, 0.45, -look.z * 1.2);
-                user.velocityModified = true;
-                if (!user.getAbilities().creativeMode) {
-                    stack.decrement(1);
+        public InteractionResult use(Level world, Player user, InteractionHand hand) {
+            ItemStack stack = user.getItemInHand(hand);
+            if (!world.isClientSide() && world instanceof ServerLevel serverLevel) {
+                user.hurtServer(serverLevel, world.damageSources().generic(), 2.0f);
+                Vec3 look = user.getLookAngle();
+                user.push(-look.x * 1.2, 0.45, -look.z * 1.2);
+                user.hurtMarked = true;
+                if (!user.getAbilities().instabuild) {
+                    stack.shrink(1);
                 }
             }
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
         @Override
-        public ActionResult useOnEntity(ItemStack stack, PlayerEntity user, LivingEntity entity, Hand hand) {
-            if (!user.getEntityWorld().isClient()) {
-                // Урон на 1 сердце (2.0f) цели и откид назад от пользователя
-                entity.damage(user.getEntityWorld().getDamageSources().playerAttack(user), 2.0f);
-                Vec3d knockDir = entity.getEntityPos().subtract(user.getEntityPos()).normalize();
-                entity.addVelocity(knockDir.x * 1.2, 0.45, knockDir.z * 1.2);
-                entity.velocityModified = true;
-                if (!user.getAbilities().creativeMode) {
-                    stack.decrement(1);
+        public InteractionResult interactLivingEntity(ItemStack stack, Player user, LivingEntity entity, InteractionHand hand) {
+            if (!user.level().isClientSide() && user.level() instanceof ServerLevel serverLevel) {
+                entity.hurtServer(serverLevel, serverLevel.damageSources().playerAttack(user), 2.0f);
+                Vec3 knockDir = entity.position().subtract(user.position()).normalize();
+                entity.push(knockDir.x * 1.2, 0.45, knockDir.z * 1.2);
+                entity.hurtMarked = true;
+                if (!user.getAbilities().instabuild) {
+                    stack.shrink(1);
                 }
             }
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
     }
 
     public static class BasilBlock extends Block {
-        public BasilBlock(Settings settings) {
+        public BasilBlock(Properties settings) {
             super(settings);
         }
 
         @Override
-        public void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
+        public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
             super.randomTick(state, world, pos, random);
         }
     }
 
     public static class UvLampBlock extends Block {
-        // Ярко-фиолетовый цвет (0xA020F0) для частиц УФ-света
-        private static final DustParticleEffect PURPLE_UV_PARTICLE =
-                new DustParticleEffect(0xA020F0, 1.15f);
+        private static final DustParticleOptions PURPLE_UV_PARTICLE =
+                new DustParticleOptions(0xA020F0, 1.15f);
 
-        public UvLampBlock(Settings settings) {
+        public UvLampBlock(Properties settings) {
             super(settings);
         }
 
         @Override
-        public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
-            // Визуальный фиолетовый УФ-свет и частицы под лампой
+        public void animateTick(BlockState state, Level world, BlockPos pos, RandomSource random) {
             if (random.nextInt(2) == 0) {
                 double x = pos.getX() + 0.2 + random.nextDouble() * 0.6;
                 double y = pos.getY() - 0.1 - random.nextDouble() * 0.8;
                 double z = pos.getZ() + 0.2 + random.nextDouble() * 0.6;
-                world.addParticleClient(PURPLE_UV_PARTICLE, x, y, z, 0.0, -0.02, 0.0);
+                world.addParticle(PURPLE_UV_PARTICLE, x, y, z, 0.0, -0.02, 0.0);
             }
         }
 
         @Override
-        public void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-            // Ускорение роста растений/посевов/базилика ниже лампы по вертикали (независимо от высоты Y)
-            int minY = world.getBottomY();
+        public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+            int minY = world.getMinY();
             for (int y = pos.getY() - 1; y >= minY; y--) {
                 BlockPos targetPos = new BlockPos(pos.getX(), y, pos.getZ());
                 BlockState targetState = world.getBlockState(targetPos);
@@ -166,28 +160,4 @@ public class ModOvosh implements ModInitializer {
                 }
 
                 Block targetBlock = targetState.getBlock();
-                if (targetBlock instanceof CropBlock || targetBlock instanceof Fertilizable || targetBlock instanceof BasilBlock) {
-                    if (targetBlock instanceof Fertilizable fertilizable && fertilizable.isFertilizable(world, targetPos, targetState)) {
-                        if (fertilizable.canGrow(world, random, targetPos, targetState)) {
-                            fertilizable.grow(world, random, targetPos, targetState);
-                        }
-                    }
-                    targetState.randomTick(world, targetPos, random);
-
-                    // Фиолетовые частицы в точке ускоренного роста
-                    world.spawnParticles(
-                            PURPLE_UV_PARTICLE,
-                            targetPos.getX() + 0.5,
-                            targetPos.getY() + 0.4,
-                            targetPos.getZ() + 0.5,
-                            4,
-                            0.25,
-                            0.2,
-                            0.25,
-                            0.01
-                    );
-                }
-            }
-        }
-    }
-}
+                if (targetBlock instanceof CropBlock || targetBlock instanceof BonemealableBlock || targetBlock instanceof BasilBlock)
