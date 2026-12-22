@@ -45,7 +45,7 @@ public class ModOvosh implements ModInitializer {
             BuiltInRegistries.BLOCK,
             id("basil"),
             new BasilBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DARK_GREEN)
+                    .mapColor(MapColor.COLOR_GREEN)
                     .noCollision()
                     .randomTicks()
                     .instabreak()
@@ -184,4 +184,6 @@ public class ModOvosh implements ModInitializer {
         }
     }
 }
+
+
 
