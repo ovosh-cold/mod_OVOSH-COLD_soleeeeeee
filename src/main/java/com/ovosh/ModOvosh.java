@@ -160,4 +160,28 @@ public class ModOvosh implements ModInitializer {
                 }
 
                 Block targetBlock = targetState.getBlock();
-                if (targetBlock instanceof CropBlock || targetBlock instanceof BonemealableBlock || targetBlock instanceof BasilBlock)
+                if (targetBlock instanceof CropBlock || targetBlock instanceof BonemealableBlock || targetBlock instanceof BasilBlock) {
+                    if (targetBlock instanceof BonemealableBlock bonemealable && bonemealable.isValidBonemealTarget(world, targetPos, targetState)) {
+                        if (bonemealable.isBonemealSuccess(world, random, targetPos, targetState)) {
+                            bonemealable.performBonemeal(world, random, targetPos, targetState);
+                        }
+                    }
+                    targetState.randomTick(world, targetPos, random);
+
+                    world.sendParticles(
+                            PURPLE_UV_PARTICLE,
+                            targetPos.getX() + 0.5,
+                            targetPos.getY() + 0.4,
+                            targetPos.getZ() + 0.5,
+                            4,
+                            0.25,
+                            0.2,
+                            0.25,
+                            0.01
+                    );
+                }
+            }
+        }
+    }
+}
+
