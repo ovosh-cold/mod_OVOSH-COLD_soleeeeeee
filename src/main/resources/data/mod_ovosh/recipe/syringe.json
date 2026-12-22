@@ -2,14 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "  G",
+    "   ",
     " I ",
-    "S  "
+    "  G"
   ],
   "key": {
-    "G": "minecraft:glass",
     "I": "minecraft:iron_ingot",
-    "S": "minecraft:stick"
+    "G": "minecraft:glass"
   },
   "result": {
     "id": "mod_ovosh:syringe",
