@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "mod_ovosh:syringe",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "mod_ovosh:syringe_sole",
+    "count": 1
+  }
+}
