@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+GRADLE_VERSION="8.11.1"
+GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}/wrapper/dists/gradle-${GRADLE_VERSION}-bin/manual"
+GRADLE_ZIP="/tmp/gradle-${GRADLE_VERSION}-bin.zip"
+GRADLE_BIN="$(find "$GRADLE_HOME_DIR" -name gradle -type f 2>/dev/null | head -n 1 || true)"
+
+if [ -z "$GRADLE_BIN" ]; then
+  mkdir -p "$GRADLE_HOME_DIR"
+  curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o "$GRADLE_ZIP"
+  unzip -q -o "$GRADLE_ZIP" -d "$GRADLE_HOME_DIR"
+  GRADLE_BIN="$(find "$GRADLE_HOME_DIR" -name gradle -type f | head -n 1)"
+  chmod +x "$GRADLE_BIN"
+fi
+
+exec "$GRADLE_BIN" "$@"
