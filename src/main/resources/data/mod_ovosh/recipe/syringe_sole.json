@@ -1,9 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
+  "category": "misc",
   "ingredients": [
     "mod_ovosh:syringe",
-    "minecraft:sugar"
+    "mod_ovosh:basil_powder"
   ],
   "result": {
     "id": "mod_ovosh:syringe_sole",
