@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "III",
+    "GPG",
+    "GGG"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass",
+    "P": "minecraft:purple_dye"
+  },
+  "result": {
+    "id": "mod_ovosh:uv_lamp",
+    "count": 1
+  }
+}
